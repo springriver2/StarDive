@@ -1697,6 +1697,10 @@ class Session:
                 self.transcription = asyncio.create_task(
                     self.listen(bytes(self.audio), early, pointer=pointer, audio_end_id=end_id)
                 )
+                if early is not None:
+                    # Stop may cancel listen before its first instruction. Bind cleanup to this
+                    # recording alone. Once take() claims the task, cancel() has nothing to drop.
+                    self.transcription.add_done_callback(lambda _, recording=early: recording.cancel())
                 self.drop_audio()
             case "input.text.append":
                 replay = d.get("replay", False)
